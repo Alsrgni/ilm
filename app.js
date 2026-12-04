@@ -21,7 +21,7 @@ function confirmOut(opener){const ov=document.createElement('div');ov.className=
  const close=()=>{ov.remove();bg.forEach(x=>x&&x.removeAttribute('aria-hidden'));document.removeEventListener('keydown',kd,true);(opener&&document.contains(opener)?opener:document.body).focus()};
  const kd=e=>{if(e.key==='Escape'){e.preventDefault();close()}else if(e.key==='Tab'){const b=[yes,no];const i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?-1:1)+2)%2].focus()}};
  document.addEventListener('keydown',kd,true);no.onclick=close;
- yes.onclick=()=>{localStorage.removeItem('ilm_user');ov.remove();bg.forEach(x=>x&&x.removeAttribute('aria-hidden'));document.removeEventListener('keydown',kd,true);nav();location.hash='#/';route&&route();const h=$('h1');if(h){h.tabIndex=-1;h.focus()}};
+ yes.onclick=()=>{SB.signOut();localStorage.removeItem('ilm_user');ov.remove();bg.forEach(x=>x&&x.removeAttribute('aria-hidden'));document.removeEventListener('keydown',kd,true);nav();location.hash='#/';route&&route();const h=$('h1');if(h){h.tabIndex=-1;h.focus()}};
  d.focus()}
 function signup(){
  app.innerHTML=`<div class="hero"><h1>أهلًا بيك في العلم</h1><p>نماذج الأزهر الاسترشادية ومواد المراحل الدراسية في مكان واحد، تتصفحها وتنزلها PDF وتقراها في الموقع.</p></div>
@@ -29,18 +29,20 @@ function signup(){
  <label>الاسم الأول<input name="first" required autocomplete="given-name"></label>
  <label>اسم العائلة<input name="last" required autocomplete="family-name"></label>
  <label>رقم الموبايل<input name="phone" required inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
+ <label>كلمة السر <small>(8 حروف أو أرقام على الأقل)</small><input name="pw" type="password" required minlength="8" autocomplete="new-password" dir="ltr"></label>
+ <label>تأكيد كلمة السر<input name="pw2" type="password" required autocomplete="new-password" dir="ltr"></label>
  <label>الجيميل <small>(اختياري، عشان نبعتلك لو في تحديثات)</small><input name="email" type="email" dir="ltr" autocomplete="email"></label>
  <label>نوع التعليم<select name="edu" required><option value="">اختار</option><option>أزهر</option><option>عام</option></select></label>
  <label>الصف الدراسي<select name="grade" required><option value="">اختار الصف</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>
  <div id="trk" hidden><label id="trkl">الشعبة<select name="track"></select></label></div><div id="sub" hidden><label>المسار<select name="sub"></select></label></div><p id="trknote" class="note"></p>
- <div class="chk"><input type="checkbox" name="ok" id="ok"><label for="ok" style="margin:0;font-weight:400">موافق على حفظ بياناتي على جهازي لاستخدام الموقع. لو أنا أقل من 18 سنة فأنا آخدت موافقة ولي أمري.</label></div>
- <p style="font-size:13px;color:#555">ملحوظة: بياناتك بتتحفظ على جهازك بس ومش بتتبعت لأي سيرفر في النسخة دي.</p><div class="err" id="e"></div><button class="btn full">إنشاء حساب</button></form>`;
+ <div class="chk"><input type="checkbox" name="ok" id="ok"><label for="ok" style="margin:0;font-weight:400">موافق على حفظ بياناتي (الاسم، الموبايل، الصف والشعبة، والجيميل لو كتبته) في حسابي على الموقع. صاحب الموقع بس هو اللي يقدر يشوفها. لو أنا أقل من 18 سنة فأنا آخدت موافقة ولي أمري.</label></div>
+ <p style="font-size:13px;color:#555">ملحوظة: بنحفظ بس البيانات اللي فوق، وكلمة السر بتتخزن مشفرة ومحدش بيشوفها. مفيش إعلانات ولا بنشارك بياناتك مع حد.</p><div class="err" id="e" role="alert"></div><button class="btn full">إنشاء حساب</button><p style="text-align:center"><a href="#/login">عندي حساب بالفعل، تسجيل الدخول</a></p></form>`;
  const f=$('#f');
  const fill=(sel,arr)=>{sel.innerHTML='<option value="">اختار</option>'+arr.map(x=>`<option>${x}</option>`).join('')};
  const upd=()=>{const o=trackOpts(f.edu.value,f.grade.value);$('#trk').hidden=!o.length;fill(f.track,o);$('#trknote').textContent=trackNote(f.edu.value,f.grade.value);upd2()};
  const upd2=()=>{const show=f.edu.value==='عام'&&f.grade.value===GRADES[4]&&f.track.value==='بكالوريا';$('#sub').hidden=!show;fill(f.sub,show?Object.values(BAC_TRACKS):[])};
  f.grade.onchange=upd;f.edu.onchange=upd;f.track.onchange=upd2;
- f.onsubmit=ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));const ph=(d.phone||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'');let m='';
+ f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));const ph=(d.phone||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'');let m='';
   if(!d.first.trim()||!d.last.trim())m='اكتب الاسم الأول واسم العائلة.';
   else if(!/^(01[0125]\d{8}|\+201[0125]\d{8})$/.test(ph))m='رقم الموبايل غير صحيح (مثال: 01012345678).';
   else if(d.email&&!/^\S+@\S+\.\S+$/.test(d.email))m='الجيميل غير صحيح.';
@@ -48,10 +50,22 @@ function signup(){
   else if(!d.grade)m='اختار الصف الدراسي.';
   else if(!$('#trk').hidden&&!d.track)m='اختار الشعبة.';
   else if(!$('#sub').hidden&&!d.sub)m='اختار مسار البكالوريا.';
+  else if((d.pw||'').length<8)m='كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.';
+  else if(d.pw!==d.pw2)m='كلمتين السر مش زي بعض.';
   else if(!d.ok)m='لازم توافق على شرط حفظ البيانات.';
   if(m){$('#e').textContent=m;return}
-  localStorage.setItem('ilm_user',JSON.stringify({first:d.first.trim(),last:d.last.trim(),phone:ph,email:d.email||'',edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''}));
+  const btn=f.querySelector('button.btn');btn.disabled=true;$('#e').textContent='جاري إنشاء الحساب...';
+  const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:d.email||'',edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
+  try{await SB.signUp(ph,d.pw);await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الرقم ده مسجل قبل كده. اضغط على تسجيل الدخول.':(e.status===429||e.code==='over_request_rate_limit')?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
+  localStorage.setItem('ilm_user',JSON.stringify(u));
   app.innerHTML=`<div class="form" style="text-align:center"><h1>تمام، كل حاجة اتظبطت ✔</h1><p>حسابك جاهز يا ${esc(d.first)}.</p><a class="btn" href="#/home">ادخل على الموقع</a></div>`;nav()}}
+function login(){
+ app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>رقم الموبايل<input name="phone" required inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
+ const f=$('#lf');f.onsubmit=async ev=>{ev.preventDefault();const ph=SB.norm(f.phone.value),pw=f.pw.value;const b=f.querySelector('button');
+  if(!/^01[0125]\d{8}$/.test(ph)||!pw){$('#le').textContent='اكتب رقم الموبايل وكلمة السر.';return}
+  b.disabled=true;$('#le').textContent='جاري الدخول...';
+  try{await SB.signIn(ph,pw);const p=await SB.myProfile();if(!p)throw new Error('noprofile');localStorage.setItem('ilm_user',JSON.stringify(p));location.hash='#/home';route()}
+  catch(e){b.disabled=false;$('#le').textContent=e.status===400?'رقم الموبايل أو كلمة السر غلط.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
 function home(){const u=user();app.innerHTML=`<div class="hero"><h1>أهلًا ${esc(u.first)}</h1><p>${esc(u.edu||'')} - ${esc(u.grade)}${u.track?' - '+esc(u.track):''}${u.sub?' - '+esc(BAC_TRACKS[u.sub]):''}</p></div>
  <div class="grid">${u.edu==='عام'?'':'<a class="tile" href="#/models"><b>📝 النماذج الاسترشادية</b><span>نماذج الأزهر الرسمية لكل صف</span></a>'}<a class="tile" href="#/subjects"><b>📚 المواد العادية</b><span>كل مواد الصف تنزلها أو تقراها</span></a></div>
  <div class="card" style="margin-top:18px"><p>عشان إحنا عارفين إن إنت بتلاقي صعوبات عشان تنزل الكتب، فوفرنا لكم موقع يسهل عليكم كل حاجة، وبإذن الله كل حاجة سهلة وبسيطة.</p><a class="btn" href="https://t.me/alasarjani" target="_blank" rel="noopener">قناتنا على تليجرام</a></div>`}
@@ -99,7 +113,8 @@ function subjectsGen(g){const u0=user();const bac=u0&&u0.track==='بكالوري
 function subjects(g){const u=user();if(u&&u.edu==='عام')return subjectsGen(g);const L=window.BOOKS.filter(b=>b.g==g);
  app.innerHTML=`<div class="crumb"><a href="#/subjects">المواد</a> / ${esc(g)}</div><h1>${esc(g)}</h1>`+(L.length?`<input id="q" placeholder="ابحث عن كتاب..." style="margin-bottom:12px"><div id="bl">${L.map(b=>`<div class="row" data-t="${esc(b.t)}"><div><b>${esc(b.t)}</b>${b.k=='English'?' <small>(English)</small>':''}<br><small>${b.kb>1024?(b.kb/1024).toFixed(1)+' م.ب':b.kb+' ك.ب'}</small></div><div class="acts">${b.ext?`<a class="btn" target="_blank" rel="noopener" href="${b.ext}">فتح من موقع الأزهر</a>`:`<a class="btn" href="#/readb/${b.f}/${encodeURIComponent(b.t)}">قراءة</a><a class="btn alt" href="pdf/${b.f}" download="${esc(b.t)}.pdf">تحميل PDF</a>`}</div></div>`).join('')}</div>`:'<div class="soon">لسه مفيش كتب للصف ده.</div>');
  const q=$('#q');if(q)q.oninput=e=>document.querySelectorAll('#bl .row').forEach(r=>r.style.display=r.dataset.t.toLowerCase().includes(e.target.value.trim().toLowerCase())?'':'none')}
-function route(){nav();const h=decodeURIComponent(location.hash.slice(2)).split('/'),u=user();
+function route(){nav();const h=decodeURIComponent(location.hash.slice(2)).split('/');let u=user();if(u&&!SB.has()){localStorage.removeItem('ilm_user');u=null}
+ if(!u&&h[0]==='login')return login();
  if(!u&&h[0]!=='')return location.hash='#/';
  if(!u)return signup();
  if(h[0]===''||h[0]==='home')return home();
