@@ -20,5 +20,13 @@ window.SB={norm,has:()=>!!get(),id:()=>(get()||{}).id,
   await call('/rest/v1/profiles?on_conflict=id',{method:'POST',token:t,prefer:'resolution=merge-duplicates,return=minimal',body:row})},
  async myProfile(){const t=await token();if(!t)return null;const r=await call('/rest/v1/profiles?select=*&id=eq.'+get().id,{token:t});const x=r&&r[0];return x?{first:x.first_name,last:x.family_name,phone:x.phone||'',email:x.email||'',edu:x.edu,grade:x.grade,track:x.track,sub:x.sub}:null},
  async allProfiles(){const t=await token();if(!t)throw new Error('no_session');return call('/rest/v1/profiles?select=*&order=created_at.desc&limit=1000',{token:t,dev:true})},
+ async favList(){const t=await token();if(!t)return[];const r=await call('/rest/v1/favorites?select=item_key&order=created_at.desc&limit=1000',{token:t});return r.map(x=>x.item_key)},
+ async favAdd(k){const t=await token();if(!t)throw new Error('no_session');await call('/rest/v1/favorites?on_conflict=user_id,item_key',{method:'POST',token:t,prefer:'resolution=ignore-duplicates,return=minimal',body:{item_key:k}})},
+ async favDel(k){const t=await token();if(!t)throw new Error('no_session');await call('/rest/v1/favorites?item_key=eq.'+encodeURIComponent(k),{method:'DELETE',token:t})},
+ async progGet(k){const t=await token();if(!t)return null;const r=await call('/rest/v1/progress?select=page,total&item_key=eq.'+encodeURIComponent(k),{token:t});return r[0]||null},
+ async progSet(k,page,total){const t=await token();if(!t)return;await call('/rest/v1/progress?on_conflict=user_id,item_key',{method:'POST',token:t,prefer:'resolution=merge-duplicates,return=minimal',body:{item_key:k,page,total,updated_at:new Date().toISOString()}})},
+ async progRecent(n){const t=await token();if(!t)return[];return call('/rest/v1/progress?select=item_key,page,total,updated_at&order=updated_at.desc&limit='+(n||3),{token:t})},
+ async changeEmail(em,pw){const t=await token();if(!t)throw new Error('no_session');return call('/rest/v1/rpc/change_email',{method:'POST',token:t,body:{p_new:em,p_password:pw}})},
+ async changePassword(cur,nw,em){await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail(em),password:cur}});const t=await token();if(!t)throw new Error('no_session');await call('/auth/v1/user',{method:'PUT',token:t,body:{password:nw}})},
  async deleteProfile(id){const t=await token();return call('/rest/v1/profiles?id=eq.'+id,{method:'DELETE',token:t,dev:true})}};
 })();

@@ -25,3 +25,4 @@ footer{text-align:center;font-size:13px;color:#666;padding:20px;border-top:1px s
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:99}
 .dlg{background:#fff;color:#111;border-radius:14px;padding:22px;max-width:360px;width:90%;text-align:center}.dlg p{font-weight:800;font-size:1.1rem}.dlg .acts{justify-content:center}
 #ptxt{background:#fff;border-radius:12px;padding:16px;margin-top:12px;line-height:2;font-size:1.05rem}#ptxt h2{font-size:1rem;color:#555}
+.ok{color:#146c2e;font-size:14px;min-height:20px;font-weight:600}.row .acts{flex-wrap:wrap}.top nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.fav[aria-pressed=true]{background:#fff3c4;color:#5a4300;border-color:#c99a00}
