@@ -24,7 +24,7 @@ window.SB={norm,lid,isNameAcct:isName,has:()=>!!get(),id:()=>(get()||{}).id,
  async setPassword(nw){const t=await token();if(!t)throw new Error('no_session');await call('/auth/v1/user',{method:'PUT',token:t,body:{password:nw}})},
  async signIn(em,pw,rem){const j=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail(em),password:pw}});put(j,rem!==false);return j},
  async rpc(n,b){const t=await token();if(!t)throw new Error('nosession');return call('/rest/v1/rpc/'+n,{method:'POST',token:t,dev:true,body:b||{}})},
- dev,
+ dev,tok:()=>token(),
  async signOut(){const t=await token();put(null);if(t)try{await call('/auth/v1/logout?scope=local',{method:'POST',token:t})}catch(e){}},
  async saveProfile(p){const t=await token();if(!t)throw new Error('no_session');const row={id:get().id,first_name:p.first,family_name:p.last,email:mail(p.email)||null,edu:p.edu,grade:p.grade,track:p.track||'',sub:p.sub||''};
   if(p.phone!==undefined)row.phone=p.phone||null;

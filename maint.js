@@ -13,10 +13,9 @@ function view(j){
  f.onsubmit=function(ev){ev.preventDefault();var er=document.getElementById('cerr'),ok=document.getElementById('cok');er.textContent='';ok.textContent='';
   if(f.m.value.trim().length<3){er.textContent='اكتب رسالتك الأول.';f.m.focus();return}
   var b=f.querySelector('button');b.disabled=true;
-  fetch(U+'/rest/v1/rpc/contact_owner',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({p_name:f.n.value,p_email:f.e.value,p_msg:f.m.value})}).then(function(r){
+  fetch(U+'/functions/v1/send-mail',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({action:'contact',name:f.n.value,email:f.e.value,msg:f.m.value})}).then(function(r){
    b.disabled=false;
-   if(r.ok){ok.textContent='الرسالة اتبعتت. شكرًا ليك.';f.m.value=''}
-   else{r.json().then(function(x){er.textContent=/busy/.test(x.message||'')?'رسايل كتير دلوقتي، جرّب بعد شوية.':/email/.test(x.message||'')?'الإيميل مش مكتوب صح.':'تعذر الإرسال، جرّب تاني.'},function(){er.textContent='تعذر الإرسال، جرّب تاني.'})}
+   r.json().then(function(x){if(r.ok&&x.sent>0){ok.textContent='الرسالة اتبعتت. شكرًا ليك.';f.m.value=''}else{var e=x&&x.error||'';er.textContent=/busy/.test(e)?'رسايل كتير دلوقتي، جرّب بعد شوية.':/email/.test(e)?'الإيميل مش مكتوب صح.':'تعذر الإرسال، جرّب تاني.'}},function(){er.textContent='تعذر الإرسال، جرّب تاني.'})
   },function(){b.disabled=false;er.textContent='تعذر الإرسال، اتأكد من النت وجرّب تاني.'})};
  show();var h=document.getElementById('mh1');if(h)h.focus();
 }
