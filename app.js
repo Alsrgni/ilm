@@ -197,8 +197,9 @@ async function read(f,s,n){const bk=n===undefined;const plain=bk?s:s+' - نمو�
   if(cat&&cat!=='img'&&cat!=='bad'){try{const r=await fetch('txt/'+f.replace(/\.pdf$/,'.json'));if(r.ok)TXT=await r.json()}catch(e){}}
   const L=TXT?(TXT.l==='en'?'en':'ar'):'ar';art.setAttribute('lang',L);art.setAttribute('dir',L==='en'?'ltr':'rtl');
   if(TXT)viewer.hidden=true;
-  let pdf=null;if(!TXT)pdf=await pdfjs.getDocument('pdf/'+f).promise;
-  const total=TXT?TXT.p.length:pdf.numPages;$('#tp').textContent=total;
+  const blocked=cat==='img'||cat==='bad';
+  let pdf=null;if(!TXT&&!blocked)pdf=await pdfjs.getDocument('pdf/'+f).promise;
+  const total=TXT?TXT.p.length:(pdf?pdf.numPages:0);$('#tp').textContent=total||'-';
   let cur=1,busy=false,want=null,tm=null,hadProg=false,start=1;
   try{const pr=await SB.progGet(key);if(pr){hadProg=true;if(pr.page>1&&pr.page<=total)start=pr.page}}catch(e){}
   const save=i=>{if(i===1&&!hadProg)return;hadProg=true;clearTimeout(tm);tm=setTimeout(()=>SB.progSet(key,i,total).catch(()=>{}),900)};
@@ -214,7 +215,7 @@ async function read(f,s,n){const bk=n===undefined;const plain=bk?s:s+' - نمو�
    for(const r of rows){if(r.h>med*1.35&&r.t.length<90){flush();html+='<h3>'+esc(r.t)+'</h3>';py=null;continue}
     if(py!==null&&py-r.y>med*2.2)flush();para+=(para?' ':'')+r.t;py=r.y}
    flush();return{html,has:rows.length>0}};
-  async function show(i){i=Math.max(1,Math.min(total,i|0||1));if(busy){want=i;return}busy=true;cur=i;$('#pn').value=i;save(i);
+  async function show(i){if(!document.contains(art))return;i=Math.max(1,Math.min(total,i|0||1));if(busy){want=i;return}busy=true;cur=i;$('#pn').value=i;save(i);
    let has=false,html='',bad=false;
    try{const r=TXT?pageHTML(i):await pdfHTML(i);has=r.has;html=r.html}catch(e){bad=true}
    let inner='';
@@ -227,9 +228,9 @@ async function read(f,s,n){const bk=n===undefined;const plain=bk?s:s+' - نمو�
    art.innerHTML=inner;
    $('#st').textContent='صفحة '+i+' من '+total+(has?'':'، مفيهاش نص قابل للقراءة');
    busy=false;if(want){const x=want;want=null;show(x)}}
-  if(!TXT){const pg=document.querySelector('.pager');if(pg)pg.style.display='none';viewer.hidden=true;
+  if(!TXT){if(!document.contains(art))return;const pg=document.querySelector('.pager');if(pg)pg.style.display='none';viewer.hidden=true;
    art.innerHTML='<p class="note">الكتاب ده النص اللي جواه مش موثوق (صفحاته صور ممسوحة أو ترتيب الحروف فيه مقلوب)، فمش بنعرضه كنص عشان ما يتقريش غلط. تقدر تحمّل الـPDF من الزر اللي فوق وتقراه بالطريقة اللي تريحك.</p>'}
-  $('#nx').onclick=()=>show(cur+1);$('#pv').onclick=()=>show(cur-1);$('#pn').onchange=e=>show(+e.target.value);if(TXT)await show(start);
+  $('#nx').onclick=()=>show(cur+1);$('#pv').onclick=()=>show(cur-1);$('#pn').onchange=e=>show(+e.target.value);if(TXT&&total)await show(start);
   if(start>1){$('#rs').hidden=false;const msg='كملنا من آخر صفحة وقفت عندها: صفحة '+start;$('#rsm').textContent=msg;say(msg);$('#rs1').onclick=()=>{$('#rs').hidden=true;show(1);$('#pn').focus()}}}
  catch(e){$('#ptxt').textContent='تعذر عرض الملف، جرّب التحميل.'}}
 function genFilter(b,u){const i=GRADES.indexOf(b.g);if(i<4)return true;const s=b.t,tk=u.track||'';if(!tk)return true;
