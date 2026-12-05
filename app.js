@@ -28,11 +28,12 @@ function signup(){
  <form class="form" id="f" novalidate><h2>إنشاء حساب</h2>
  <label>الاسم الأول<input name="first" required autocomplete="given-name"></label>
  <label>اسم العائلة<input name="last" required autocomplete="family-name"></label>
- <label>رقم الموبايل<input name="phone" required inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
+ <label>الجيميل <small>(هو اللي هتدخل بيه الموقع، اكتبه بحذر)</small><input name="email" type="email" required dir="ltr" autocomplete="email"></label>
+ <label>تأكيد الجيميل<input name="email2" type="email" required dir="ltr" autocomplete="off"></label>
+ <label>رقم الموبايل <small>(اختياري)</small><input name="phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
  <label>كلمة السر <small>(8 حروف أو أرقام على الأقل)</small><input name="pw" type="password" required minlength="8" autocomplete="new-password" dir="ltr"></label>
  <label>تأكيد كلمة السر<input name="pw2" type="password" required autocomplete="new-password" dir="ltr"></label>
- <label>الجيميل <small>(اختياري، عشان نبعتلك لو في تحديثات)</small><input name="email" type="email" dir="ltr" autocomplete="email"></label>
- <label>نوع التعليم<select name="edu" required><option value="">اختار</option><option>أزهر</option><option>عام</option></select></label>
+  <label>نوع التعليم<select name="edu" required><option value="">اختار</option><option>أزهر</option><option>عام</option></select></label>
  <label>الصف الدراسي<select name="grade" required><option value="">اختار الصف</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>
  <div id="trk" hidden><label id="trkl">الشعبة<select name="track"></select></label></div><div id="sub" hidden><label>المسار<select name="sub"></select></label></div><p id="trknote" class="note"></p>
  <div class="chk"><input type="checkbox" name="ok" id="ok"><label for="ok" style="margin:0;font-weight:400">موافق على حفظ بياناتي (الاسم، الموبايل، الصف والشعبة، والجيميل لو كتبته) في حسابي على الموقع. صاحب الموقع بس هو اللي يقدر يشوفها. لو أنا أقل من 18 سنة فأنا آخدت موافقة ولي أمري.</label></div>
@@ -44,8 +45,9 @@ function signup(){
  f.grade.onchange=upd;f.edu.onchange=upd;f.track.onchange=upd2;
  f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));const ph=(d.phone||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'');let m='';
   if(!d.first.trim()||!d.last.trim())m='اكتب الاسم الأول واسم العائلة.';
-  else if(!/^(01[0125]\d{8}|\+201[0125]\d{8})$/.test(ph))m='رقم الموبايل غير صحيح (مثال: 01012345678).';
-  else if(d.email&&!/^\S+@\S+\.\S+$/.test(d.email))m='الجيميل غير صحيح.';
+  else if(!/^\S+@\S+\.\S+$/.test((d.email||'').trim()))m='اكتب الجيميل بشكل صحيح.';
+  else if((d.email||'').trim().toLowerCase()!==(d.email2||'').trim().toLowerCase())m='الجيميلين مش زي بعض.';
+  else if(ph&&!/^(01[0125]\d{8}|\+201[0125]\d{8})$/.test(ph))m='رقم الموبايل غير صحيح (مثال: 01012345678)، أو سيبه فاضي.';
   else if(!d.edu)m='اختار نوع التعليم (أزهر أو عام).';
   else if(!d.grade)m='اختار الصف الدراسي.';
   else if(!$('#trk').hidden&&!d.track)m='اختار الشعبة.';
@@ -55,17 +57,17 @@ function signup(){
   else if(!d.ok)m='لازم توافق على شرط حفظ البيانات.';
   if(m){$('#e').textContent=m;return}
   const btn=f.querySelector('button.btn');btn.disabled=true;$('#e').textContent='جاري إنشاء الحساب...';
-  const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:d.email||'',edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
-  try{await SB.signUp(ph,d.pw);await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الرقم ده مسجل قبل كده. اضغط على تسجيل الدخول.':(e.status===429||e.code==='over_request_rate_limit')?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
+  const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:d.email.trim().toLowerCase(),edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
+  try{await SB.signUp(d.email,d.pw);await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الجيميل ده مسجل قبل كده. اضغط على تسجيل الدخول.':(e.status===429||e.code==='over_request_rate_limit')?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
   localStorage.setItem('ilm_user',JSON.stringify(u));
   app.innerHTML=`<div class="form" style="text-align:center"><h1>تمام، كل حاجة اتظبطت ✔</h1><p>حسابك جاهز يا ${esc(d.first)}.</p><a class="btn" href="#/home">ادخل على الموقع</a></div>`;nav()}}
 function login(){
- app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>رقم الموبايل<input name="phone" required inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
- const f=$('#lf');f.onsubmit=async ev=>{ev.preventDefault();const ph=SB.norm(f.phone.value),pw=f.pw.value;const b=f.querySelector('button');
-  if(!/^01[0125]\d{8}$/.test(ph)||!pw){$('#le').textContent='اكتب رقم الموبايل وكلمة السر.';return}
+ app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>الجيميل<input name="email" type="email" required dir="ltr" autocomplete="email"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
+ const f=$('#lf');f.onsubmit=async ev=>{ev.preventDefault();const em=f.email.value.trim().toLowerCase(),pw=f.pw.value;const b=f.querySelector('button');
+  if(!/^\S+@\S+\.\S+$/.test(em)||!pw){$('#le').textContent='اكتب الجيميل وكلمة السر.';return}
   b.disabled=true;$('#le').textContent='جاري الدخول...';
-  try{await SB.signIn(ph,pw);const p=await SB.myProfile();if(!p)throw new Error('noprofile');localStorage.setItem('ilm_user',JSON.stringify(p));location.hash='#/home';route()}
-  catch(e){b.disabled=false;$('#le').textContent=e.status===400?'رقم الموبايل أو كلمة السر غلط.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
+  try{await SB.signIn(em,pw);const p=await SB.myProfile();if(!p)throw new Error('noprofile');localStorage.setItem('ilm_user',JSON.stringify(p));location.hash='#/home';route()}
+  catch(e){b.disabled=false;$('#le').textContent=e.status===400?'الجيميل أو كلمة السر غلط. لو كتبت الجيميل غلط وقت التسجيل لازم تكتبه بنفس الغلطة.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
 function home(){const u=user();app.innerHTML=`<div class="hero"><h1>أهلًا ${esc(u.first)}</h1><p>${[u.edu,u.grade,u.track,u.sub?BAC_TRACKS[u.sub]:''].filter(Boolean).map(esc).join(' - ')}</p></div>
  <div class="grid">${u.edu==='عام'?'':'<a class="tile" href="#/models"><b>📝 النماذج الاسترشادية</b><span>نماذج الأزهر الرسمية لكل صف</span></a>'}<a class="tile" href="#/subjects"><b>📚 المواد العادية</b><span>كل مواد الصف تنزلها أو تقراها</span></a></div>
  <div class="card" style="margin-top:18px"><p>عشان إحنا عارفين إن إنت بتلاقي صعوبات عشان تنزل الكتب، فوفرنا لكم موقع يسهل عليكم كل حاجة، وبإذن الله كل حاجة سهلة وبسيطة.</p><a class="btn" href="https://t.me/alasarjani" target="_blank" rel="noopener">قناتنا على تليجرام</a></div>`}
