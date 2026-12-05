@@ -2,6 +2,8 @@
 const SITE='https://alsrgni.github.io/ilm/',URL_='https://xxoerabjaawihgxihwnr.supabase.co',KEY='sb_publishable_sygKqPwIsH-qW96xTFL0JQ_QwlNPQTB',SK='ilm_session';
 const norm=p=>String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'').replace(/^\+2/,'');
 const mail=e=>String(e||'').trim().toLowerCase();
+const nname=x=>String(x||'').normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+async function lid(f,l){const b=new TextEncoder().encode('ilm|'+nname(f)+'|'+nname(l));const h=await crypto.subtle.digest('SHA-256',b);return 'n'+Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)+'@ilm-students.example'}
 const get=()=>{try{return JSON.parse(sessionStorage.getItem(SK)||localStorage.getItem(SK))}catch(e){return null}};
 const dev=()=>{let d=localStorage.getItem('ilm_dev');if(!d||d.length<32){const b=new Uint8Array(32);crypto.getRandomValues(b);d=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('ilm_dev',d)}return d};
 const put=(s,rem)=>{if(!s){localStorage.removeItem(SK);sessionStorage.removeItem(SK);return}const inS=sessionStorage.getItem(SK)!==null,useS=rem===undefined?inS:rem===false,v=JSON.stringify({a:s.access_token,r:s.refresh_token,e:Math.floor(Date.now()/1000)+(s.expires_in||3600)-60,id:s.user&&s.user.id||(get()||{}).id});(useS?sessionStorage:localStorage).setItem(SK,v);(useS?localStorage:sessionStorage).removeItem(SK)};
@@ -10,7 +12,7 @@ async function call(path,o){o=o||{};const h={apikey:KEY,'Content-Type':'applicat
  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;e.code=j&&(j.error_code||j.code);throw e}return j}
 async function token(){let s=get();if(!s)return null;if(s.e>Date.now()/1000)return s.a;
  try{const j=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.r}});put(j);return j.access_token}catch(e){if(e.status&&e.status<500)put(null);return null}}
-window.SB={norm,has:()=>!!get(),id:()=>(get()||{}).id,
+window.SB={norm,lid,has:()=>!!get(),id:()=>(get()||{}).id,
  async signUp(em,pw,meta){const j=await call('/auth/v1/signup?redirect_to='+encodeURIComponent(SITE),{method:'POST',body:{email:mail(em),password:pw,data:meta||{}}});
   if(j.access_token){put(j,true);return{session:true}}
   if(j.user&&j.user.identities&&!j.user.identities.length||j.identities&&!j.identities.length){const e=new Error('exists');e.code='user_already_exists';throw e}
@@ -23,7 +25,8 @@ window.SB={norm,has:()=>!!get(),id:()=>(get()||{}).id,
  async rpc(n,b){const t=await token();if(!t)throw new Error('nosession');return call('/rest/v1/rpc/'+n,{method:'POST',token:t,dev:true,body:b||{}})},
  dev,
  async signOut(){const t=await token();put(null);if(t)try{await call('/auth/v1/logout?scope=local',{method:'POST',token:t})}catch(e){}},
- async saveProfile(p){const t=await token();if(!t)throw new Error('no_session');const row={id:get().id,first_name:p.first,family_name:p.last,phone:p.phone||null,email:mail(p.email)||null,edu:p.edu,grade:p.grade,track:p.track||'',sub:p.sub||''};
+ async saveProfile(p){const t=await token();if(!t)throw new Error('no_session');const row={id:get().id,first_name:p.first,family_name:p.last,email:mail(p.email)||null,edu:p.edu,grade:p.grade,track:p.track||'',sub:p.sub||''};
+  if(p.phone!==undefined)row.phone=p.phone||null;
   if(p.email===undefined)delete row.email;
   await call('/rest/v1/profiles?on_conflict=id',{method:'POST',token:t,prefer:'resolution=merge-duplicates,return=minimal',body:row})},
  async myProfile(){const t=await token();if(!t)return null;const r=await call('/rest/v1/profiles?select=*&id=eq.'+get().id,{token:t});const x=r&&r[0];return x?{first:x.first_name,last:x.family_name,phone:x.phone||'',email:x.email||'',edu:x.edu,grade:x.grade,track:x.track,sub:x.sub}:null},

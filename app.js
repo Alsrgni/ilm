@@ -46,16 +46,12 @@ async function favsPage(){app.innerHTML='<h1>المفضلة</h1><p role="status"
 function profilePage(){const u=user(),f0=v=>esc(v||'');
  app.innerHTML=`<h1>بياناتي</h1>
  <form class="form" id="pf" novalidate><h2>البيانات الشخصية والدراسية</h2>
- <label>الاسم الأول<input name="first" required autocomplete="given-name" value="${f0(u.first)}"></label>
- <label>اسم العائلة<input name="last" required autocomplete="family-name" value="${f0(u.last)}"></label>
- <label>رقم الموبايل <small>(اختياري)</small><input name="phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" value="${f0(u.phone)}"></label>
+ <label>الاسم الأول<input name="first" readonly value="${f0(u.first)}"></label>
+ <label>اسم العائلة<input name="last" readonly value="${f0(u.last)}"></label><p class="note">الاسم الأول واسم العائلة هما اللي بتدخل بيهم الموقع، فمش بيتغيروا.</p>
  <label>نوع التعليم<select name="edu" required><option value="">اختار</option><option>أزهر</option><option>عام</option></select></label>
  <label>الصف الدراسي<select name="grade" required><option value="">اختار الصف</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>
  <div id="trk" hidden><label id="trkl">الشعبة<select name="track"></select></label></div><div id="sub" hidden><label>المسار<select name="sub"></select></label></div><p id="trknote" class="note"></p>
  <div class="err" id="pe" role="alert"></div><div class="ok" id="po" role="status"></div><button class="btn full">حفظ التغييرات</button></form>
- <form class="form" id="ef" novalidate><h2>تغيير الجيميل</h2><p class="note">الجيميل الحالي: <bdi dir="ltr">${f0(u.email)}</bdi>. ده اللي بتدخل بيه الموقع. مفيش رسالة تأكيد بتتبعت، فاكتبه بحذر.</p>
- <label>الجيميل الجديد<input name="em" type="email" required dir="ltr" autocomplete="off"></label><label>تأكيد الجيميل الجديد<input name="em2" type="email" required dir="ltr" autocomplete="off"></label><label>كلمة السر الحالية<input name="pw" type="password" required dir="ltr" autocomplete="current-password"></label>
- <div class="err" id="ee" role="alert"></div><div class="ok" id="eo" role="status"></div><button class="btn full">تغيير الجيميل</button></form>
  <form class="form" id="wf" novalidate><h2>تغيير كلمة السر</h2>
  <label>كلمة السر الحالية<input name="cur" type="password" required dir="ltr" autocomplete="current-password"></label><label>كلمة السر الجديدة <small>(8 حروف أو أرقام على الأقل)</small><input name="nw" type="password" required minlength="8" dir="ltr" autocomplete="new-password"></label><label>تأكيد كلمة السر الجديدة<input name="nw2" type="password" required dir="ltr" autocomplete="new-password"></label>
  <div class="err" id="we" role="alert"></div><div class="ok" id="wo" role="status"></div><button class="btn full">تغيير كلمة السر</button></form>`;
@@ -65,26 +61,19 @@ function profilePage(){const u=user(),f0=v=>esc(v||'');
  f.edu.value=u.edu||'';f.grade.value=u.grade||'';upd();f.track.value=u.track||'';upd2();f.sub.value=subKey(u.sub);
  f.grade.onchange=upd;f.edu.onchange=upd;f.track.onchange=upd2;
  const phn=v=>(v||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'');
- f.onsubmit=async ev=>{ev.preventDefault();$('#po').textContent='';const d=Object.fromEntries(new FormData(f)),ph=phn(d.phone);let m='';
+ f.onsubmit=async ev=>{ev.preventDefault();$('#po').textContent='';const d=Object.fromEntries(new FormData(f)),ph=undefined;let m='';
   if(!d.first.trim()||!d.last.trim())m='اكتب الاسم الأول واسم العائلة.';
-  else if(ph&&!/^(01[0125]\d{8}|\+201[0125]\d{8})$/.test(ph))m='رقم الموبايل غير صحيح (مثال: 01012345678)، أو سيبه فاضي.';
   else if(!d.edu)m='اختار نوع التعليم (أزهر أو عام).';else if(!d.grade)m='اختار الصف الدراسي.';
   else if(!$('#trk').hidden&&!d.track)m='اختار الشعبة.';else if(!$('#sub').hidden&&!d.sub)m='اختار مسار البكالوريا.';
-  $('#pe').textContent=m;if(m){const bad=!d.first.trim()?f.first:!d.last.trim()?f.last:ph&&m.includes('الموبايل')?f.phone:!d.edu?f.edu:!d.grade?f.grade:!$('#trk').hidden&&!d.track?f.track:f.sub;bad.focus();return}
+  $('#pe').textContent=m;if(m){const bad=!d.first.trim()?f.first:!d.last.trim()?f.last:!d.edu?f.edu:!d.grade?f.grade:!$('#trk').hidden&&!d.track?f.track:f.sub;bad.focus();return}
   const b=f.querySelector('button');b.disabled=true;
-  const n={first:d.first.trim(),last:d.last.trim(),phone:ph,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
+  const n={first:u.first,last:u.last,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
   try{await SB.saveProfile(n);n.email=u.email;localStorage.setItem('ilm_user',JSON.stringify(n));nav();$('#po').textContent='اتحفظت بياناتك';say('اتحفظت بياناتك')}catch(e){$('#pe').textContent='تعذر الحفظ، جرّب تاني.'}b.disabled=false};
- const ef=$('#ef');ef.onsubmit=async ev=>{ev.preventDefault();$('#eo').textContent='';const em=ef.em.value.trim().toLowerCase();let m='';
-  if(!/^\S+@\S+\.\S+$/.test(em))m='اكتب الجيميل الجديد بشكل صحيح.';else if(em!==ef.em2.value.trim().toLowerCase())m='الجيميلين مش زي بعض.';else if(!ef.pw.value)m='اكتب كلمة السر الحالية.';
-  $('#ee').textContent=m;if(m){(m.includes('كلمة')?ef.pw:m.includes('مش زي')?ef.em2:ef.em).focus();return}
-  const b=ef.querySelector('button');b.disabled=true;
-  try{const n=await SB.changeEmail(em,ef.pw.value);const x=user();x.email=n;localStorage.setItem('ilm_user',JSON.stringify(x));ef.reset();$('#eo').textContent='اتغير الجيميل. من دلوقتي ادخل بالجيميل الجديد: '+n;say('اتغير الجيميل');profilePage&&0}
-  catch(e){const s=String(e.message);$('#ee').textContent=/bad_password/.test(s)?'كلمة السر الحالية غلط.':/email_taken/.test(s)?'الجيميل ده مستخدم في حساب تاني.':/bad_email/.test(s)?'الجيميل غير صحيح.':'تعذر التغيير، جرّب تاني.'}b.disabled=false};
  const wf=$('#wf');wf.onsubmit=async ev=>{ev.preventDefault();$('#wo').textContent='';let m='';
   if(!wf.cur.value)m='اكتب كلمة السر الحالية.';else if(wf.nw.value.length<8)m='كلمة السر الجديدة لازم تكون 8 حروف أو أرقام على الأقل.';else if(wf.nw.value!==wf.nw2.value)m='كلمتين السر الجديدة مش زي بعض.';
   $('#we').textContent=m;if(m){(!wf.cur.value?wf.cur:wf.nw.value.length<8?wf.nw:wf.nw2).focus();return}
   const b=wf.querySelector('button');b.disabled=true;
-  try{await SB.changePassword(wf.cur.value,wf.nw.value,user().email);wf.reset();$('#wo').textContent='اتغيرت كلمة السر. استخدم الجديدة المرة الجاية.';say('اتغيرت كلمة السر')}
+  try{await SB.changePassword(wf.cur.value,wf.nw.value,user().email||await SB.lid(user().first,user().last));wf.reset();$('#wo').textContent='اتغيرت كلمة السر. استخدم الجديدة المرة الجاية.';say('اتغيرت كلمة السر')}
   catch(e){$('#we').textContent=e.status===400&&!/same/i.test(e.message)&&!/password/i.test(e.code||'')?'كلمة السر الحالية غلط.':/same/i.test(e.message+(e.code||''))?'كلمة السر الجديدة لازم تختلف عن القديمة.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'تعذر التغيير، جرّب تاني.'}b.disabled=false};
  $('h1').tabIndex=-1;$('h1').focus()}
 let CD=null;
@@ -130,29 +119,23 @@ function confirmOut(opener){const ov=document.createElement('div');ov.className=
  d.focus()}
 function signup(){
  app.innerHTML=`<div class="hero"><h1>أهلًا بيك في العلم</h1><p>نماذج الأزهر الاسترشادية ومواد المراحل الدراسية في مكان واحد، تتصفحها وتنزلها PDF وتقراها في الموقع.</p></div>
- <form class="form" id="f" novalidate><h2>إنشاء حساب</h2>
+ <form class="form" id="f" novalidate><h2>إنشاء حساب</h2><p class="note">بتدخل الموقع بالاسم الأول واسم العائلة وكلمة السر. اكتب الاسم بنفس الطريقة كل مرة، وافتكر كلمة السر لأنه مفيش استرجاع ليها.</p>
  <label>الاسم الأول<input name="first" required autocomplete="given-name"></label>
  <label>اسم العائلة<input name="last" required autocomplete="family-name"></label>
- <label>الجيميل <small>(هو اللي هتدخل بيه الموقع، اكتبه بحذر)</small><input name="email" type="email" required dir="ltr" autocomplete="email"></label>
- <label>تأكيد الجيميل<input name="email2" type="email" required dir="ltr" autocomplete="off"></label>
- <label>رقم الموبايل <small>(اختياري)</small><input name="phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
  <label>كلمة السر <small>(8 حروف أو أرقام على الأقل)</small><input name="pw" type="password" required minlength="8" autocomplete="new-password" dir="ltr"></label>
  <label>تأكيد كلمة السر<input name="pw2" type="password" required autocomplete="new-password" dir="ltr"></label>
   <label>نوع التعليم<select name="edu" required><option value="">اختار</option><option>أزهر</option><option>عام</option></select></label>
  <label>الصف الدراسي<select name="grade" required><option value="">اختار الصف</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>
  <div id="trk" hidden><label id="trkl">الشعبة<select name="track"></select></label></div><div id="sub" hidden><label>المسار<select name="sub"></select></label></div><p id="trknote" class="note"></p>
- <div class="chk"><input type="checkbox" name="ok" id="ok"><label for="ok" style="margin:0;font-weight:400">موافق على حفظ بياناتي (الاسم، الموبايل، الصف والشعبة، والجيميل لو كتبته) في حسابي على الموقع. صاحب الموقع بس هو اللي يقدر يشوفها. لو أنا أقل من 18 سنة فأنا آخدت موافقة ولي أمري.</label></div>
+ <div class="chk"><input type="checkbox" name="ok" id="ok"><label for="ok" style="margin:0;font-weight:400">موافق على حفظ بياناتي (الاسم، الصف والشعبة) في حسابي على الموقع. صاحب الموقع بس هو اللي يقدر يشوفها. لو أنا أقل من 18 سنة فأنا آخدت موافقة ولي أمري.</label></div>
  <p style="font-size:13px;color:#555">ملحوظة: بنحفظ بس البيانات اللي فوق، وكلمة السر بتتخزن مشفرة ومحدش بيشوفها. مفيش إعلانات ولا بنشارك بياناتك مع حد.</p><div class="err" id="e" role="alert"></div><button class="btn full">إنشاء حساب</button><p style="text-align:center"><a href="#/login">عندي حساب بالفعل، تسجيل الدخول</a></p></form>`;
  const f=$('#f');
  const fill=(sel,arr)=>{sel.innerHTML='<option value="">اختار</option>'+arr.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${x}</option>`).join('')};
  const upd=()=>{const o=trackOpts(f.edu.value,f.grade.value);$('#trk').hidden=!o.length;fill(f.track,o);$('#trknote').textContent=trackNote(f.edu.value,f.grade.value);upd2()};
  const upd2=()=>{const show=f.edu.value==='عام'&&f.grade.value===GRADES[4]&&f.track.value==='بكالوريا';$('#sub').hidden=!show;fill(f.sub,show?Object.entries(BAC_TRACKS):[])};
  f.grade.onchange=upd;f.edu.onchange=upd;f.track.onchange=upd2;
- f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));const ph=(d.phone||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'');let m='';
+ f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));const ph='';let m='';
   if(!d.first.trim()||!d.last.trim())m='اكتب الاسم الأول واسم العائلة.';
-  else if(!/^\S+@\S+\.\S+$/.test((d.email||'').trim()))m='اكتب الجيميل بشكل صحيح.';
-  else if((d.email||'').trim().toLowerCase()!==(d.email2||'').trim().toLowerCase())m='الجيميلين مش زي بعض.';
-  else if(ph&&!/^(01[0125]\d{8}|\+201[0125]\d{8})$/.test(ph))m='رقم الموبايل غير صحيح (مثال: 01012345678)، أو سيبه فاضي.';
   else if(!d.edu)m='اختار نوع التعليم (أزهر أو عام).';
   else if(!d.grade)m='اختار الصف الدراسي.';
   else if(!$('#trk').hidden&&!d.track)m='اختار الشعبة.';
@@ -162,18 +145,19 @@ function signup(){
   else if(!d.ok)m='لازم توافق على شرط حفظ البيانات.';
   if(m){$('#e').textContent=m;return}
   const btn=f.querySelector('button.btn');btn.disabled=true;$('#e').textContent='جاري إنشاء الحساب...';
-  const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:d.email.trim().toLowerCase(),edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
-  let r;try{r=await SB.signUp(d.email,d.pw,{first_name:u.first,family_name:u.last,phone:ph,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''});if(r.session)await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الجيميل ده مسجل قبل كده. اضغط على تسجيل الدخول، ولو نسيت كلمة السر اضغط "نسيت كلمة السر".':(e.status===429||/rate_limit/.test(e.code||''))?'الإيميلات اللي بنبعتها وصلت للحد المسموح دلوقتي. جرّب تاني بعد ساعة.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
-  if(!r.session)return pending(d.email.trim().toLowerCase());
+  const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:'',edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
+  let r;try{const em=await SB.lid(u.first,u.last);r=await SB.signUp(em,d.pw,{first_name:u.first,family_name:u.last,phone:ph,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''});if(r.session)await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الاسم ده (الأول واسم العائلة) مسجل قبل كده. لو ده إنت اضغط تسجيل الدخول. لو شخص تاني بنفس الاسم، زوّد حاجة تميّزك في اسم العائلة، زي رقم أو اسم الأب.':(e.status===429||/rate_limit/.test(e.code||''))?'الإيميلات اللي بنبعتها وصلت للحد المسموح دلوقتي. جرّب تاني بعد ساعة.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
+  if(!r.session){btn.disabled=false;$('#e').textContent='حصلت مشكلة في إنشاء الحساب، جرّب تاني.';return}
   localStorage.setItem('ilm_user',JSON.stringify(u));
   app.innerHTML=`<div class="form" style="text-align:center"><h1>تمام، كل حاجة اتظبطت</h1><p>حسابك جاهز يا ${esc(d.first)}.</p><a class="btn" href="#/home">ادخل على الموقع</a></div>`;nav()}}
 function login(){
- app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>الجيميل<input name="email" type="email" required dir="ltr" autocomplete="email"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><label class="chk"><input type="checkbox" name="rem" checked> فضّلني مسجّل دخول على الجهاز ده</label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/forgot">نسيت كلمة السر</a></p><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
- const f=$('#lf');f.onsubmit=async ev=>{ev.preventDefault();const em=f.email.value.trim().toLowerCase(),pw=f.pw.value;const b=f.querySelector('button');
-  if(!/^\S+@\S+\.\S+$/.test(em)||!pw){$('#le').textContent='اكتب الجيميل وكلمة السر.';return}
+ app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>الاسم الأول<input name="first" required autocomplete="given-name"></label><label>اسم العائلة<input name="last" required autocomplete="family-name"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><label class="chk"><input type="checkbox" name="rem" checked> فضّلني مسجّل دخول على الجهاز ده</label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
+ const f=$('#lf');f.onsubmit=async ev=>{ev.preventDefault();const fn=f.first.value.trim(),ln=f.last.value.trim(),pw=f.pw.value;const b=f.querySelector('button');
+  if(!fn||!ln||!pw){$('#le').textContent='اكتب الاسم الأول واسم العائلة وكلمة السر.';return}
+  const em=await SB.lid(fn,ln);
   b.disabled=true;$('#le').textContent='جاري الدخول...';
   try{await SB.signIn(em,pw,f.rem.checked);const p=await SB.myProfile();if(!p)throw new Error('noprofile');localStorage.setItem('ilm_user',JSON.stringify(p));location.hash='#/home';route()}
-  catch(e){b.disabled=false;if(e.code==='email_not_confirmed')return pending(em,true);$('#le').textContent=e.status===400?'الجيميل أو كلمة السر غلط. لو كتبت الجيميل غلط وقت التسجيل لازم تكتبه بنفس الغلطة.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
+  catch(e){b.disabled=false;if(e.code==='email_not_confirmed')return pending(em,true);$('#le').textContent=e.status===400?'الاسم أو كلمة السر غلط. اكتب الاسم الأول واسم العائلة بنفس الطريقة اللي سجلت بيها.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
 function home(){const u=user();const note=sessionStorage.getItem('ilm_note');sessionStorage.removeItem('ilm_note');app.innerHTML=(note?`<p class="ok" role="status">${esc(note)}</p>`:'')+`<div class="hero"><h1>أهلًا ${esc(u.first)}</h1><p>${[u.edu,u.grade,u.track,u.sub?BAC_TRACKS[u.sub]:''].filter(Boolean).map(esc).join(' - ')}</p></div>
  <div class="grid">${u.edu==='عام'?'':'<a class="tile" href="#/models"><b>النماذج الاسترشادية</b><span>نماذج الأزهر الرسمية لكل صف</span></a>'}<a class="tile" href="#/subjects"><b>المواد العادية</b><span>كل مواد الصف تنزلها أو تقراها</span></a><a class="tile" href="#/search"><b>بحث</b><span>في كل الكتب والنماذج مرة واحدة</span></a><a class="tile" href="#/favs"><b>المفضلة</b><span>الكتب اللي حفظتها</span></a><a class="tile" href="#/profile"><b>بياناتي</b><span>الصف والشعبة والجيميل وكلمة السر</span></a></div><section id="cont" aria-live="polite"></section>
  <div class="card" style="margin-top:18px"><p>عشان إحنا عارفين إن إنت بتلاقي صعوبات عشان تنزل الكتب، فوفرنا لكم موقع يسهل عليكم كل حاجة، وبإذن الله كل حاجة سهلة وبسيطة.</p><a class="btn" href="https://t.me/alasarjani" target="_blank" rel="noopener">قناتنا على تليجرام</a></div>`;
