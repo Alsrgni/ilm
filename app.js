@@ -47,7 +47,8 @@ function profilePage(){const u=user(),f0=v=>esc(v||'');
  app.innerHTML=`<h1>بياناتي</h1>
  <form class="form" id="pf" novalidate><h2>البيانات الشخصية والدراسية</h2>
  <label>الاسم الأول<input name="first" readonly value="${f0(u.first)}"></label>
- <label>اسم العائلة<input name="last" readonly value="${f0(u.last)}"></label><p class="note">الاسم الأول واسم العائلة هما اللي بتدخل بيهم الموقع، فمش بيتغيروا.</p>
+ <label>اسم العائلة<input name="last" readonly value="${f0(u.last)}"></label>
+ <label>الجيميل <small>(اختياري)</small><input name="email" type="email" dir="ltr" autocomplete="email" value="${f0(u.email)}"${SB.isNameAcct()?'':' readonly'}></label><p class="note">الاسم الأول واسم العائلة هما اللي بتدخل بيهم الموقع، فمش بيتغيروا.</p>
  <label>نوع التعليم<select name="edu" required><option value="">اختار</option><option>أزهر</option><option>عام</option></select></label>
  <label>الصف الدراسي<select name="grade" required><option value="">اختار الصف</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>
  <div id="trk" hidden><label id="trkl">الشعبة<select name="track"></select></label></div><div id="sub" hidden><label>المسار<select name="sub"></select></label></div><p id="trknote" class="note"></p>
@@ -67,8 +68,9 @@ function profilePage(){const u=user(),f0=v=>esc(v||'');
   else if(!$('#trk').hidden&&!d.track)m='اختار الشعبة.';else if(!$('#sub').hidden&&!d.sub)m='اختار مسار البكالوريا.';
   $('#pe').textContent=m;if(m){const bad=!d.first.trim()?f.first:!d.last.trim()?f.last:!d.edu?f.edu:!d.grade?f.grade:!$('#trk').hidden&&!d.track?f.track:f.sub;bad.focus();return}
   const b=f.querySelector('button');b.disabled=true;
-  const n={first:u.first,last:u.last,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
-  try{await SB.saveProfile(n);n.email=u.email;localStorage.setItem('ilm_user',JSON.stringify(n));nav();$('#po').textContent='اتحفظت بياناتك';say('اتحفظت بياناتك')}catch(e){$('#pe').textContent='تعذر الحفظ، جرّب تاني.'}b.disabled=false};
+  const na=SB.isNameAcct(),em=(d.email||'').trim().toLowerCase();if(na&&em&&!/^\S+@\S+\.\S+$/.test(em)){$('#pe').textContent='الجيميل غير صحيح، اكتبه صح أو سيبه فاضي.';f.email.focus();b.disabled=false;return}
+  const n={first:u.first,last:u.last,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};if(na)n.email=em;
+  try{await SB.saveProfile(n);if(!na)n.email=u.email;localStorage.setItem('ilm_user',JSON.stringify(n));nav();$('#po').textContent='اتحفظت بياناتك';say('اتحفظت بياناتك')}catch(e){$('#pe').textContent='تعذر الحفظ، جرّب تاني.'}b.disabled=false};
  const wf=$('#wf');wf.onsubmit=async ev=>{ev.preventDefault();$('#wo').textContent='';let m='';
   if(!wf.cur.value)m='اكتب كلمة السر الحالية.';else if(wf.nw.value.length<8)m='كلمة السر الجديدة لازم تكون 8 حروف أو أرقام على الأقل.';else if(wf.nw.value!==wf.nw2.value)m='كلمتين السر الجديدة مش زي بعض.';
   $('#we').textContent=m;if(m){(!wf.cur.value?wf.cur:wf.nw.value.length<8?wf.nw:wf.nw2).focus();return}
@@ -122,12 +124,13 @@ function signup(){
  <form class="form" id="f" novalidate><h2>إنشاء حساب</h2><p class="note">بتدخل الموقع بالاسم الأول واسم العائلة وكلمة السر. اكتب الاسم بنفس الطريقة كل مرة، وافتكر كلمة السر لأنه مفيش استرجاع ليها.</p>
  <label>الاسم الأول<input name="first" required autocomplete="given-name"></label>
  <label>اسم العائلة<input name="last" required autocomplete="family-name"></label>
+ <label>الجيميل <small>(اختياري، مش مطلوب عشان تدخل)</small><input name="email" type="email" dir="ltr" autocomplete="email"></label>
  <label>كلمة السر <small>(8 حروف أو أرقام على الأقل)</small><input name="pw" type="password" required minlength="8" autocomplete="new-password" dir="ltr"></label>
  <label>تأكيد كلمة السر<input name="pw2" type="password" required autocomplete="new-password" dir="ltr"></label>
   <label>نوع التعليم<select name="edu" required><option value="">اختار</option><option>أزهر</option><option>عام</option></select></label>
  <label>الصف الدراسي<select name="grade" required><option value="">اختار الصف</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>
  <div id="trk" hidden><label id="trkl">الشعبة<select name="track"></select></label></div><div id="sub" hidden><label>المسار<select name="sub"></select></label></div><p id="trknote" class="note"></p>
- <div class="chk"><input type="checkbox" name="ok" id="ok"><label for="ok" style="margin:0;font-weight:400">موافق على حفظ بياناتي (الاسم، الصف والشعبة) في حسابي على الموقع. صاحب الموقع بس هو اللي يقدر يشوفها. لو أنا أقل من 18 سنة فأنا آخدت موافقة ولي أمري.</label></div>
+ <div class="chk"><input type="checkbox" name="ok" id="ok"><label for="ok" style="margin:0;font-weight:400">موافق على حفظ بياناتي (الاسم، الصف والشعبة، والجيميل لو كتبته) في حسابي على الموقع. صاحب الموقع بس هو اللي يقدر يشوفها. لو أنا أقل من 18 سنة فأنا آخدت موافقة ولي أمري.</label></div>
  <p style="font-size:13px;color:#555">ملحوظة: بنحفظ بس البيانات اللي فوق، وكلمة السر بتتخزن مشفرة ومحدش بيشوفها. مفيش إعلانات ولا بنشارك بياناتك مع حد.</p><div class="err" id="e" role="alert"></div><button class="btn full">إنشاء حساب</button><p style="text-align:center"><a href="#/login">عندي حساب بالفعل، تسجيل الدخول</a></p></form>`;
  const f=$('#f');
  const fill=(sel,arr)=>{sel.innerHTML='<option value="">اختار</option>'+arr.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${x}</option>`).join('')};
@@ -136,6 +139,7 @@ function signup(){
  f.grade.onchange=upd;f.edu.onchange=upd;f.track.onchange=upd2;
  f.onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(f));const ph='';let m='';
   if(!d.first.trim()||!d.last.trim())m='اكتب الاسم الأول واسم العائلة.';
+  else if((d.email||'').trim()&&!/^\S+@\S+\.\S+$/.test(d.email.trim()))m='الجيميل غير صحيح، اكتبه صح أو سيبه فاضي.';
   else if(!d.edu)m='اختار نوع التعليم (أزهر أو عام).';
   else if(!d.grade)m='اختار الصف الدراسي.';
   else if(!$('#trk').hidden&&!d.track)m='اختار الشعبة.';
@@ -145,7 +149,7 @@ function signup(){
   else if(!d.ok)m='لازم توافق على شرط حفظ البيانات.';
   if(m){$('#e').textContent=m;return}
   const btn=f.querySelector('button.btn');btn.disabled=true;$('#e').textContent='جاري إنشاء الحساب...';
-  const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:'',edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
+  const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:(d.email||'').trim().toLowerCase(),edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
   let r;try{const em=await SB.lid(u.first,u.last);r=await SB.signUp(em,d.pw,{first_name:u.first,family_name:u.last,phone:ph,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''});if(r.session)await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الاسم ده (الأول واسم العائلة) مسجل قبل كده. لو ده إنت اضغط تسجيل الدخول. لو شخص تاني بنفس الاسم، زوّد حاجة تميّزك في اسم العائلة، زي رقم أو اسم الأب.':(e.status===429||/rate_limit/.test(e.code||''))?'الإيميلات اللي بنبعتها وصلت للحد المسموح دلوقتي. جرّب تاني بعد ساعة.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
   if(!r.session){btn.disabled=false;$('#e').textContent='حصلت مشكلة في إنشاء الحساب، جرّب تاني.';return}
   localStorage.setItem('ilm_user',JSON.stringify(u));

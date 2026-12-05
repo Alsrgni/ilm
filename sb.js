@@ -12,7 +12,8 @@ async function call(path,o){o=o||{};const h={apikey:KEY,'Content-Type':'applicat
  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;e.code=j&&(j.error_code||j.code);throw e}return j}
 async function token(){let s=get();if(!s)return null;if(s.e>Date.now()/1000)return s.a;
  try{const j=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.r}});put(j);return j.access_token}catch(e){if(e.status&&e.status<500)put(null);return null}}
-window.SB={norm,lid,has:()=>!!get(),id:()=>(get()||{}).id,
+const isName=()=>{try{const t=get();const e=JSON.parse(atob(t.a.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||'';return /@ilm-students\.example$/.test(e)}catch(x){return false}};
+window.SB={norm,lid,isNameAcct:isName,has:()=>!!get(),id:()=>(get()||{}).id,
  async signUp(em,pw,meta){const j=await call('/auth/v1/signup?redirect_to='+encodeURIComponent(SITE),{method:'POST',body:{email:mail(em),password:pw,data:meta||{}}});
   if(j.access_token){put(j,true);return{session:true}}
   if(j.user&&j.user.identities&&!j.user.identities.length||j.identities&&!j.identities.length){const e=new Error('exists');e.code='user_already_exists';throw e}
