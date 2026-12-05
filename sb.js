@@ -17,6 +17,7 @@ window.SB={norm,has:()=>!!get(),id:()=>(get()||{}).id,
  dev,
  async signOut(){const t=await token();put(null);if(t)try{await call('/auth/v1/logout?scope=local',{method:'POST',token:t})}catch(e){}},
  async saveProfile(p){const t=await token();if(!t)throw new Error('no_session');const row={id:get().id,first_name:p.first,family_name:p.last,phone:p.phone||null,email:mail(p.email)||null,edu:p.edu,grade:p.grade,track:p.track||'',sub:p.sub||''};
+  if(p.email===undefined)delete row.email;
   await call('/rest/v1/profiles?on_conflict=id',{method:'POST',token:t,prefer:'resolution=merge-duplicates,return=minimal',body:row})},
  async myProfile(){const t=await token();if(!t)return null;const r=await call('/rest/v1/profiles?select=*&id=eq.'+get().id,{token:t});const x=r&&r[0];return x?{first:x.first_name,last:x.family_name,phone:x.phone||'',email:x.email||'',edu:x.edu,grade:x.grade,track:x.track,sub:x.sub}:null},
  async allProfiles(){const t=await token();if(!t)throw new Error('no_session');return call('/rest/v1/profiles?select=*&order=created_at.desc&limit=1000',{token:t,dev:true})},

@@ -72,8 +72,8 @@ function profilePage(){const u=user(),f0=v=>esc(v||'');
   else if(!$('#trk').hidden&&!d.track)m='اختار الشعبة.';else if(!$('#sub').hidden&&!d.sub)m='اختار مسار البكالوريا.';
   $('#pe').textContent=m;if(m){const bad=!d.first.trim()?f.first:!d.last.trim()?f.last:ph&&m.includes('الموبايل')?f.phone:!d.edu?f.edu:!d.grade?f.grade:!$('#trk').hidden&&!d.track?f.track:f.sub;bad.focus();return}
   const b=f.querySelector('button');b.disabled=true;
-  const n={first:d.first.trim(),last:d.last.trim(),phone:ph,email:u.email,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
-  try{await SB.saveProfile(n);localStorage.setItem('ilm_user',JSON.stringify(n));nav();$('#po').textContent='اتحفظت بياناتك ✔';say('اتحفظت بياناتك')}catch(e){$('#pe').textContent='تعذر الحفظ، جرّب تاني.'}b.disabled=false};
+  const n={first:d.first.trim(),last:d.last.trim(),phone:ph,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
+  try{await SB.saveProfile(n);n.email=u.email;localStorage.setItem('ilm_user',JSON.stringify(n));nav();$('#po').textContent='اتحفظت بياناتك ✔';say('اتحفظت بياناتك')}catch(e){$('#pe').textContent='تعذر الحفظ، جرّب تاني.'}b.disabled=false};
  const ef=$('#ef');ef.onsubmit=async ev=>{ev.preventDefault();$('#eo').textContent='';const em=ef.em.value.trim().toLowerCase();let m='';
   if(!/^\S+@\S+\.\S+$/.test(em))m='اكتب الجيميل الجديد بشكل صحيح.';else if(em!==ef.em2.value.trim().toLowerCase())m='الجيميلين مش زي بعض.';else if(!ef.pw.value)m='اكتب كلمة السر الحالية.';
   $('#ee').textContent=m;if(m){(m.includes('كلمة')?ef.pw:m.includes('مش زي')?ef.em2:ef.em).focus();return}
