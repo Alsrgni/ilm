@@ -196,7 +196,7 @@ async function read(f,s,n){const bk=n===undefined;const plain=bk?s:s+' - نمو�
   const cat=Q&&Q[f];let TXT=null;
   if(cat&&cat!=='img'&&cat!=='bad'){try{const r=await fetch('txt/'+f.replace(/\.pdf$/,'.json'));if(r.ok)TXT=await r.json()}catch(e){}}
   const L=TXT?(TXT.l==='en'?'en':'ar'):'ar';art.setAttribute('lang',L);art.setAttribute('dir',L==='en'?'ltr':'rtl');
-  if(TXT)viewer.hidden=true;
+  if(TXT)viewer.style.display='none';
   const blocked=cat==='img'||cat==='bad';
   let pdf=null;if(!TXT&&!blocked)pdf=await pdfjs.getDocument('pdf/'+f).promise;
   const total=TXT?TXT.p.length:(pdf?pdf.numPages:0);$('#tp').textContent=total||'-';
@@ -228,7 +228,7 @@ async function read(f,s,n){const bk=n===undefined;const plain=bk?s:s+' - نمو�
    art.innerHTML=inner;
    $('#st').textContent='صفحة '+i+' من '+total+(has?'':'، مفيهاش نص قابل للقراءة');
    busy=false;if(want){const x=want;want=null;show(x)}}
-  if(!TXT){if(!document.contains(art))return;const pg=document.querySelector('.pager');if(pg)pg.style.display='none';viewer.hidden=true;
+  if(!TXT){if(!document.contains(art))return;const pg=document.querySelector('.pager');if(pg)pg.style.display='none';viewer.style.display='none';
    art.innerHTML='<p class="note">الكتاب ده النص اللي جواه مش موثوق (صفحاته صور ممسوحة أو ترتيب الحروف فيه مقلوب)، فمش بنعرضه كنص عشان ما يتقريش غلط. تقدر تحمّل الـPDF من الزر اللي فوق وتقراه بالطريقة اللي تريحك.</p>'}
   $('#nx').onclick=()=>show(cur+1);$('#pv').onclick=()=>show(cur-1);$('#pn').onchange=e=>show(+e.target.value);if(TXT&&total)await show(start);
   if(start>1){$('#rs').hidden=false;const msg='كملنا من آخر صفحة وقفت عندها: صفحة '+start;$('#rsm').textContent=msg;say(msg);$('#rs1').onclick=()=>{$('#rs').hidden=true;show(1);$('#pn').focus()}}}
