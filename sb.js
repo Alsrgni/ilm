@@ -1,5 +1,5 @@
 (function(){
-const URL_='https://xxoerabjaawihgxihwnr.supabase.co',KEY='sb_publishable_sygKqPwIsH-qW96xTFL0JQ_QwlNPQTB',SK='ilm_session';
+const SITE='https://alsrgni.github.io/ilm/',URL_='https://xxoerabjaawihgxihwnr.supabase.co',KEY='sb_publishable_sygKqPwIsH-qW96xTFL0JQ_QwlNPQTB',SK='ilm_session';
 const norm=p=>String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'').replace(/^\+2/,'');
 const mail=e=>String(e||'').trim().toLowerCase();
 const get=()=>{try{return JSON.parse(sessionStorage.getItem(SK)||localStorage.getItem(SK))}catch(e){return null}};
@@ -11,7 +11,14 @@ async function call(path,o){o=o||{};const h={apikey:KEY,'Content-Type':'applicat
 async function token(){let s=get();if(!s)return null;if(s.e>Date.now()/1000)return s.a;
  try{const j=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.r}});put(j);return j.access_token}catch(e){if(e.status&&e.status<500)put(null);return null}}
 window.SB={norm,has:()=>!!get(),id:()=>(get()||{}).id,
- async signUp(em,pw){const j=await call('/auth/v1/signup',{method:'POST',body:{email:mail(em),password:pw}});if(!j.access_token)throw new Error('signup_no_session');put(j,true);return j},
+ async signUp(em,pw,meta){const j=await call('/auth/v1/signup?redirect_to='+encodeURIComponent(SITE),{method:'POST',body:{email:mail(em),password:pw,data:meta||{}}});
+  if(j.access_token){put(j,true);return{session:true}}
+  if(j.user&&j.user.identities&&!j.user.identities.length||j.identities&&!j.identities.length){const e=new Error('exists');e.code='user_already_exists';throw e}
+  return{session:false}},
+ async resend(em){await call('/auth/v1/resend?redirect_to='+encodeURIComponent(SITE),{method:'POST',body:{type:'signup',email:mail(em)}})},
+ async recover(em){await call('/auth/v1/recover?redirect_to='+encodeURIComponent(SITE),{method:'POST',body:{email:mail(em)}})},
+ adopt(p){const a=p.get('access_token'),r=p.get('refresh_token');if(!a||!r)return false;let id='';try{id=JSON.parse(atob(a.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){}if(!id)return false;put({access_token:a,refresh_token:r,expires_in:+p.get('expires_in')||3600,user:{id}},true);return true},
+ async setPassword(nw){const t=await token();if(!t)throw new Error('no_session');await call('/auth/v1/user',{method:'PUT',token:t,body:{password:nw}})},
  async signIn(em,pw,rem){const j=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail(em),password:pw}});put(j,rem!==false);return j},
  async rpc(n,b){const t=await token();if(!t)throw new Error('nosession');return call('/rest/v1/rpc/'+n,{method:'POST',token:t,dev:true,body:b||{}})},
  dev,

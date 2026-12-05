@@ -87,6 +87,38 @@ function profilePage(){const u=user(),f0=v=>esc(v||'');
   try{await SB.changePassword(wf.cur.value,wf.nw.value,user().email);wf.reset();$('#wo').textContent='اتغيرت كلمة السر. استخدم الجديدة المرة الجاية.';say('اتغيرت كلمة السر')}
   catch(e){$('#we').textContent=e.status===400&&!/same/i.test(e.message)&&!/password/i.test(e.code||'')?'كلمة السر الحالية غلط.':/same/i.test(e.message+(e.code||''))?'كلمة السر الجديدة لازم تختلف عن القديمة.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'تعذر التغيير، جرّب تاني.'}b.disabled=false};
  $('h1').tabIndex=-1;$('h1').focus()}
+let CD=null;
+function cooldown(btn,sec,label){clearInterval(CD);let n=sec;btn.disabled=true;const t=()=>{btn.textContent=n>0?`${label} (بعد ${n} ثانية)`:label};t();CD=setInterval(()=>{n--;t();if(n<=0){clearInterval(CD);btn.disabled=false;say('تقدر تبعت الإيميل تاني دلوقتي')}},1000)}
+const mailErr=e=>e.status===429||/rate_limit/.test(e.code||'')?(/frequency|seconds|after/i.test(e.message||'')?'استنى دقيقة قبل ما تبعت تاني.':'الإيميلات اللي بنبعتها وصلت للحد المسموح دلوقتي. جرّب تاني بعد ساعة.'):'تعذر إرسال الإيميل دلوقتي. جرّب بعد شوية.';
+function pending(em,unconf){
+ app.innerHTML=`<div class="form" style="text-align:center"><h1 id="ph">${unconf?'الجيميل لسه متأكدش':'فاضل خطوة واحدة: أكّد الجيميل'}</h1>
+ <p>${unconf?'لازم تأكد الجيميل قبل ما تدخل. ':''}بعتنا لينك تأكيد على <bdi dir="ltr">${esc(em)}</bdi>.</p>
+ <ol style="text-align:start"><li>افتح الإيميل واضغط على اللينك اللي جواه.</li><li>هتدخل الموقع على طول بعد الضغط.</li></ol>
+ <p class="note">الإيميل ممكن ياخد دقيقتين. لو مش لاقيه، دوّر في Spam أو Promotions. لو كتبت الجيميل غلط، ارجع واعمل حساب بجيميل صح.</p>
+ <div class="err" id="pe" role="alert"></div><div class="ok" id="po" role="status"></div>
+ <button class="btn full" id="rsb" type="button">ابعت الإيميل تاني</button>
+ <p><a href="#/login">رجوع لتسجيل الدخول</a></p></div>`;
+ const b=$('#rsb'),h=$('#ph');h.tabIndex=-1;h.focus();cooldown(b,60,'ابعت الإيميل تاني');
+ b.onclick=async()=>{b.disabled=true;$('#pe').textContent='';try{await SB.resend(em);$('#po').textContent='بعتنا الإيميل تاني. افتحه واضغط اللينك.';say('بعتنا الإيميل تاني');cooldown(b,60,'ابعت الإيميل تاني')}catch(e){$('#pe').textContent=mailErr(e);cooldown(b,60,'ابعت الإيميل تاني')}}}
+function forgot(){app.innerHTML=`<div class="hero"><h1>نسيت كلمة السر</h1></div><form class="form" id="ff" novalidate><p>اكتب الجيميل بتاعك وهنبعتلك لينك تعيّن بيه كلمة سر جديدة.</p><label>الجيميل<input name="email" type="email" required dir="ltr" autocomplete="email"></label><div class="err" id="fe" role="alert"></div><div class="ok" id="fo" role="status"></div><button class="btn full">ابعت اللينك</button><p style="text-align:center"><a href="#/login">رجوع لتسجيل الدخول</a></p></form>`;
+ const f=$('#ff'),b=f.querySelector('button');f.email.focus();
+ f.onsubmit=async ev=>{ev.preventDefault();const em=f.email.value.trim().toLowerCase();$('#fo').textContent='';if(!/^\S+@\S+\.\S+$/.test(em)){$('#fe').textContent='اكتب الجيميل بشكل صحيح.';f.email.focus();return}
+  $('#fe').textContent='';b.disabled=true;
+  try{await SB.recover(em);const m='لو الجيميل ده مسجّل عندنا هيوصله لينك خلال دقايق. دوّر في Spam كمان. اللينك بيشتغل مرة واحدة ولمدة ساعة.';$('#fo').textContent=m;say(m);cooldown(b,60,'ابعت اللينك تاني')}
+  catch(e){$('#fe').textContent=mailErr(e);cooldown(b,60,'ابعت اللينك')}}}
+function newPass(){app.innerHTML=`<div class="hero"><h1>كلمة سر جديدة</h1></div><form class="form" id="nf" novalidate><label>كلمة السر الجديدة <small>(8 حروف أو أرقام على الأقل)</small><input name="nw" type="password" required minlength="8" dir="ltr" autocomplete="new-password"></label><label>تأكيد كلمة السر<input name="nw2" type="password" required dir="ltr" autocomplete="new-password"></label><div class="err" id="ne" role="alert"></div><button class="btn full">حفظ ودخول</button></form>`;
+ const f=$('#nf');f.nw.focus();
+ f.onsubmit=async ev=>{ev.preventDefault();let m='';if(f.nw.value.length<8)m='كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.';else if(f.nw.value!==f.nw2.value)m='كلمتين السر مش زي بعض.';$('#ne').textContent=m;if(m){(f.nw.value.length<8?f.nw:f.nw2).focus();return}
+  const b=f.querySelector('button');b.disabled=true;
+  try{await SB.setPassword(f.nw.value);const p=await SB.myProfile();if(p){localStorage.setItem('ilm_user',JSON.stringify(p));sessionStorage.setItem('ilm_note','اتغيرت كلمة السر وإنت دلوقتي مسجّل دخول.');location.hash='#/home';route()}else{await SB.signOut();location.hash='#/login';route()}}
+  catch(e){b.disabled=false;$('#ne').textContent=/same/i.test((e.message||'')+(e.code||''))?'كلمة السر الجديدة لازم تختلف عن القديمة.':e.status===401||e.status===403?'اللينك خلص. اطلب لينك جديد من "نسيت كلمة السر".':'تعذر الحفظ، جرّب تاني.'}}}
+function linkErr(){app.innerHTML=`<div class="form" style="text-align:center"><h1 id="lh">اللينك مش شغال</h1><p>اللينك ده خلص أو اتفتح قبل كده (بعض برامج الإيميل بتفتح اللينكات لوحدها). لو كنت بتأكد حسابك، جرّب تسجّل دخول الأول، ممكن يكون اتأكد.</p><p><a class="btn" href="#/login">تسجيل الدخول</a></p><p><a href="#/forgot">نسيت كلمة السر / ابعت لينك جديد</a></p></div>`;const h=$('#lh');h.tabIndex=-1;h.focus()}
+function authHash(){const H=location.hash;if(!/^#(access_token|error|error_code)=/.test(H))return false;const p=new URLSearchParams(H.slice(1));
+ if(p.get('error')||p.get('error_code')){history.replaceState(null,'',location.pathname);location.hash='#/linkerr';return true}
+ const type=p.get('type'),ok=SB.adopt(p);history.replaceState(null,'',location.pathname);
+ if(!ok){location.hash='#/linkerr';return true}
+ if(type==='recovery'){location.hash='#/newpass';return true}
+ SB.myProfile().then(pr=>{if(pr){localStorage.setItem('ilm_user',JSON.stringify(pr));sessionStorage.setItem('ilm_note','الجيميل اتأكد. أهلًا بيك في العلم!')}else SB.signOut();location.hash=pr?'#/home':'#/login';route()}).catch(()=>{location.hash='#/login';route()});return true}
 function confirmOut(opener){const ov=document.createElement('div');ov.className='ov';
  ov.innerHTML='<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt" tabindex="-1"><p id="dt">هل تريد تسجيل الخروج بالفعل؟</p><div class="acts"><button class="btn" id="yes">تسجيل الخروج</button><button class="btn alt" id="no">إلغاء</button></div></div>';
  document.body.appendChild(ov);const bg=[$('header.top'),$('#app'),$('footer')];bg.forEach(x=>x&&x.setAttribute('aria-hidden','true'));
@@ -131,17 +163,18 @@ function signup(){
   if(m){$('#e').textContent=m;return}
   const btn=f.querySelector('button.btn');btn.disabled=true;$('#e').textContent='جاري إنشاء الحساب...';
   const u={first:d.first.trim(),last:d.last.trim(),phone:ph,email:d.email.trim().toLowerCase(),edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''};
-  try{await SB.signUp(d.email,d.pw);await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الجيميل ده مسجل قبل كده. اضغط على تسجيل الدخول.':(e.status===429||e.code==='over_request_rate_limit')?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
+  let r;try{r=await SB.signUp(d.email,d.pw,{first_name:u.first,family_name:u.last,phone:ph,edu:d.edu,grade:d.grade,track:d.track||'',sub:d.sub||''});if(r.session)await SB.saveProfile(u)}catch(e){btn.disabled=false;$('#e').textContent=(e.code==='user_already_exists'||/already/i.test(e.message))?'الجيميل ده مسجل قبل كده. اضغط على تسجيل الدخول، ولو نسيت كلمة السر اضغط "نسيت كلمة السر".':(e.status===429||/rate_limit/.test(e.code||''))?'الإيميلات اللي بنبعتها وصلت للحد المسموح دلوقتي. جرّب تاني بعد ساعة.':'حصلت مشكلة في الاتصال، جرّب تاني.';return}
+  if(!r.session)return pending(d.email.trim().toLowerCase());
   localStorage.setItem('ilm_user',JSON.stringify(u));
   app.innerHTML=`<div class="form" style="text-align:center"><h1>تمام، كل حاجة اتظبطت ✔</h1><p>حسابك جاهز يا ${esc(d.first)}.</p><a class="btn" href="#/home">ادخل على الموقع</a></div>`;nav()}}
 function login(){
- app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>الجيميل<input name="email" type="email" required dir="ltr" autocomplete="email"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><label class="chk"><input type="checkbox" name="rem" checked> فضّلني مسجّل دخول على الجهاز ده</label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
+ app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>الجيميل<input name="email" type="email" required dir="ltr" autocomplete="email"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><label class="chk"><input type="checkbox" name="rem" checked> فضّلني مسجّل دخول على الجهاز ده</label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/forgot">نسيت كلمة السر</a></p><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
  const f=$('#lf');f.onsubmit=async ev=>{ev.preventDefault();const em=f.email.value.trim().toLowerCase(),pw=f.pw.value;const b=f.querySelector('button');
   if(!/^\S+@\S+\.\S+$/.test(em)||!pw){$('#le').textContent='اكتب الجيميل وكلمة السر.';return}
   b.disabled=true;$('#le').textContent='جاري الدخول...';
   try{await SB.signIn(em,pw,f.rem.checked);const p=await SB.myProfile();if(!p)throw new Error('noprofile');localStorage.setItem('ilm_user',JSON.stringify(p));location.hash='#/home';route()}
-  catch(e){b.disabled=false;$('#le').textContent=e.status===400?'الجيميل أو كلمة السر غلط. لو كتبت الجيميل غلط وقت التسجيل لازم تكتبه بنفس الغلطة.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
-function home(){const u=user();app.innerHTML=`<div class="hero"><h1>أهلًا ${esc(u.first)}</h1><p>${[u.edu,u.grade,u.track,u.sub?BAC_TRACKS[u.sub]:''].filter(Boolean).map(esc).join(' - ')}</p></div>
+  catch(e){b.disabled=false;if(e.code==='email_not_confirmed')return pending(em,true);$('#le').textContent=e.status===400?'الجيميل أو كلمة السر غلط. لو كتبت الجيميل غلط وقت التسجيل لازم تكتبه بنفس الغلطة.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
+function home(){const u=user();const note=sessionStorage.getItem('ilm_note');sessionStorage.removeItem('ilm_note');app.innerHTML=(note?`<p class="ok" role="status">${esc(note)}</p>`:'')+`<div class="hero"><h1>أهلًا ${esc(u.first)}</h1><p>${[u.edu,u.grade,u.track,u.sub?BAC_TRACKS[u.sub]:''].filter(Boolean).map(esc).join(' - ')}</p></div>
  <div class="grid">${u.edu==='عام'?'':'<a class="tile" href="#/models"><b>📝 النماذج الاسترشادية</b><span>نماذج الأزهر الرسمية لكل صف</span></a>'}<a class="tile" href="#/subjects"><b>📚 المواد العادية</b><span>كل مواد الصف تنزلها أو تقراها</span></a><a class="tile" href="#/search"><b>🔎 بحث</b><span>في كل الكتب والنماذج مرة واحدة</span></a><a class="tile" href="#/favs"><b>⭐ المفضلة</b><span>الكتب اللي حفظتها</span></a><a class="tile" href="#/profile"><b>👤 بياناتي</b><span>الصف والشعبة والجيميل وكلمة السر</span></a></div><section id="cont" aria-live="polite"></section>
  <div class="card" style="margin-top:18px"><p>عشان إحنا عارفين إن إنت بتلاقي صعوبات عشان تنزل الكتب، فوفرنا لكم موقع يسهل عليكم كل حاجة، وبإذن الله كل حاجة سهلة وبسيطة.</p><a class="btn" href="https://t.me/alasarjani" target="_blank" rel="noopener">قناتنا على تليجرام</a></div>`;
  SB.progRecent(3).then(r=>{const C=catalog(),L=r.map(p=>({p,x:C.byKey.get(p.item_key)})).filter(o=>o.x&&!o.x.ext);const c=$('#cont');if(!L.length||!c)return;c.innerHTML='<h2>كمّل من حيث وقفت</h2>'+L.map(o=>`<div class="row"><div><b>${esc(o.x.t)}</b><br><small>وقفت عند صفحة ${o.p.page} من ${o.p.total}</small></div><div class="acts"><a class="btn" href="${esc(o.x.href)}">كمّل القراءة</a></div></div>`).join('')}).catch(()=>{})}
@@ -194,6 +227,9 @@ function subjects(g){const u=user();if(u&&u.edu==='عام')return subjectsGen(g)
  const q=$('#q');if(q)q.oninput=e=>document.querySelectorAll('#bl .row').forEach(r=>r.style.display=r.dataset.t.toLowerCase().includes(e.target.value.trim().toLowerCase())?'':'none')}
 function route(){const r=route0();Promise.resolve(r).then(bindFavs)}
 function route0(){nav();const h=decodeURIComponent(location.hash.slice(2)).split('/');let u=user();if(u&&!SB.has()){localStorage.removeItem('ilm_user');u=null}
+ if(h[0]==='newpass'&&SB.has())return newPass();
+ if(!u&&h[0]==='forgot')return forgot();
+ if(h[0]==='linkerr')return linkErr();
  if(!u&&h[0]==='login')return login();
  if(!u&&h[0]!=='')return location.hash='#/';
  if(!u)return signup();
@@ -206,5 +242,5 @@ function route0(){nav();const h=decodeURIComponent(location.hash.slice(2)).split
  if(h[0]==='profile')return profilePage();
  if(h[0]==='read')return read(h[1],h[2],h[3]);
  if(h[0]==='readb')return read(h[1],h[2]);home()}
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);if(!authHash())route();
 if(user()&&SB.has())SB.myProfile().then(p=>{if(!p)return;const o=JSON.stringify(user()),n=JSON.stringify(Object.assign({},p,{sub:subKey(p.sub)}));if(o!==n){localStorage.setItem('ilm_user',JSON.stringify(p));route()}}).catch(()=>{})
