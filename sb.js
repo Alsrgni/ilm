@@ -2,20 +2,23 @@
 const URL_='https://xxoerabjaawihgxihwnr.supabase.co',KEY='sb_publishable_sygKqPwIsH-qW96xTFL0JQ_QwlNPQTB',SK='ilm_session';
 const norm=p=>String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[\s-]/g,'').replace(/^\+2/,'');
 const mail=e=>String(e||'').trim().toLowerCase();
-const get=()=>{try{return JSON.parse(localStorage.getItem(SK))}catch(e){return null}};
-const put=s=>{if(s)localStorage.setItem(SK,JSON.stringify({a:s.access_token,r:s.refresh_token,e:Math.floor(Date.now()/1000)+(s.expires_in||3600)-60,id:s.user&&s.user.id||(get()||{}).id}));else localStorage.removeItem(SK)};
-async function call(path,o){o=o||{};const h={apikey:KEY,'Content-Type':'application/json'};if(o.token)h.Authorization='Bearer '+o.token;if(o.prefer)h.Prefer=o.prefer;
+const get=()=>{try{return JSON.parse(sessionStorage.getItem(SK)||localStorage.getItem(SK))}catch(e){return null}};
+const dev=()=>{let d=localStorage.getItem('ilm_dev');if(!d||d.length<32){const b=new Uint8Array(32);crypto.getRandomValues(b);d=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('ilm_dev',d)}return d};
+const put=(s,rem)=>{if(!s){localStorage.removeItem(SK);sessionStorage.removeItem(SK);return}const inS=sessionStorage.getItem(SK)!==null,useS=rem===undefined?inS:rem===false,v=JSON.stringify({a:s.access_token,r:s.refresh_token,e:Math.floor(Date.now()/1000)+(s.expires_in||3600)-60,id:s.user&&s.user.id||(get()||{}).id});(useS?sessionStorage:localStorage).setItem(SK,v);(useS?localStorage:sessionStorage).removeItem(SK)};
+async function call(path,o){o=o||{};const h={apikey:KEY,'Content-Type':'application/json'};if(o.dev)h['x-ilm-device']=dev();if(o.token)h.Authorization='Bearer '+o.token;if(o.prefer)h.Prefer=o.prefer;
  const r=await fetch(URL_+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});let j=null;try{j=await r.json()}catch(e){}
  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;e.code=j&&(j.error_code||j.code);throw e}return j}
 async function token(){let s=get();if(!s)return null;if(s.e>Date.now()/1000)return s.a;
  try{const j=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.r}});put(j);return j.access_token}catch(e){if(e.status&&e.status<500)put(null);return null}}
 window.SB={norm,has:()=>!!get(),id:()=>(get()||{}).id,
- async signUp(em,pw){const j=await call('/auth/v1/signup',{method:'POST',body:{email:mail(em),password:pw}});if(!j.access_token)throw new Error('signup_no_session');put(j);return j},
- async signIn(em,pw){const j=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail(em),password:pw}});put(j);return j},
+ async signUp(em,pw){const j=await call('/auth/v1/signup',{method:'POST',body:{email:mail(em),password:pw}});if(!j.access_token)throw new Error('signup_no_session');put(j,true);return j},
+ async signIn(em,pw,rem){const j=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:mail(em),password:pw}});put(j,rem!==false);return j},
+ async rpc(n,b){const t=await token();if(!t)throw new Error('nosession');return call('/rest/v1/rpc/'+n,{method:'POST',token:t,dev:true,body:b||{}})},
+ dev,
  async signOut(){const t=await token();put(null);if(t)try{await call('/auth/v1/logout?scope=local',{method:'POST',token:t})}catch(e){}},
  async saveProfile(p){const t=await token();if(!t)throw new Error('no_session');const row={id:get().id,first_name:p.first,family_name:p.last,phone:p.phone||null,email:mail(p.email)||null,edu:p.edu,grade:p.grade,track:p.track||'',sub:p.sub||''};
   await call('/rest/v1/profiles?on_conflict=id',{method:'POST',token:t,prefer:'resolution=merge-duplicates,return=minimal',body:row})},
  async myProfile(){const t=await token();if(!t)return null;const r=await call('/rest/v1/profiles?select=*&id=eq.'+get().id,{token:t});const x=r&&r[0];return x?{first:x.first_name,last:x.family_name,phone:x.phone||'',email:x.email||'',edu:x.edu,grade:x.grade,track:x.track,sub:x.sub}:null},
- async allProfiles(){const t=await token();if(!t)throw new Error('no_session');return call('/rest/v1/profiles?select=*&order=created_at.desc&limit=1000',{token:t})},
- async deleteProfile(id){const t=await token();return call('/rest/v1/profiles?id=eq.'+id,{method:'DELETE',token:t})}};
+ async allProfiles(){const t=await token();if(!t)throw new Error('no_session');return call('/rest/v1/profiles?select=*&order=created_at.desc&limit=1000',{token:t,dev:true})},
+ async deleteProfile(id){const t=await token();return call('/rest/v1/profiles?id=eq.'+id,{method:'DELETE',token:t,dev:true})}};
 })();

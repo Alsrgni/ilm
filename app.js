@@ -62,11 +62,11 @@ function signup(){
   localStorage.setItem('ilm_user',JSON.stringify(u));
   app.innerHTML=`<div class="form" style="text-align:center"><h1>تمام، كل حاجة اتظبطت ✔</h1><p>حسابك جاهز يا ${esc(d.first)}.</p><a class="btn" href="#/home">ادخل على الموقع</a></div>`;nav()}}
 function login(){
- app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>الجيميل<input name="email" type="email" required dir="ltr" autocomplete="email"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
+ app.innerHTML=`<div class="hero"><h1>تسجيل الدخول</h1></div><form class="form" id="lf" novalidate><label>الجيميل<input name="email" type="email" required dir="ltr" autocomplete="email"></label><label>كلمة السر<input name="pw" type="password" required autocomplete="current-password" dir="ltr"></label><label class="chk"><input type="checkbox" name="rem" checked> فضّلني مسجّل دخول على الجهاز ده</label><div class="err" id="le" role="alert"></div><button class="btn full">دخول</button><p style="text-align:center"><a href="#/">معنديش حساب، إنشاء حساب</a></p></form>`;
  const f=$('#lf');f.onsubmit=async ev=>{ev.preventDefault();const em=f.email.value.trim().toLowerCase(),pw=f.pw.value;const b=f.querySelector('button');
   if(!/^\S+@\S+\.\S+$/.test(em)||!pw){$('#le').textContent='اكتب الجيميل وكلمة السر.';return}
   b.disabled=true;$('#le').textContent='جاري الدخول...';
-  try{await SB.signIn(em,pw);const p=await SB.myProfile();if(!p)throw new Error('noprofile');localStorage.setItem('ilm_user',JSON.stringify(p));location.hash='#/home';route()}
+  try{await SB.signIn(em,pw,f.rem.checked);const p=await SB.myProfile();if(!p)throw new Error('noprofile');localStorage.setItem('ilm_user',JSON.stringify(p));location.hash='#/home';route()}
   catch(e){b.disabled=false;$('#le').textContent=e.status===400?'الجيميل أو كلمة السر غلط. لو كتبت الجيميل غلط وقت التسجيل لازم تكتبه بنفس الغلطة.':e.status===429?'محاولات كتير، جرّب بعد شوية.':'حصلت مشكلة، جرّب تاني.'}}}
 function home(){const u=user();app.innerHTML=`<div class="hero"><h1>أهلًا ${esc(u.first)}</h1><p>${[u.edu,u.grade,u.track,u.sub?BAC_TRACKS[u.sub]:''].filter(Boolean).map(esc).join(' - ')}</p></div>
  <div class="grid">${u.edu==='عام'?'':'<a class="tile" href="#/models"><b>📝 النماذج الاسترشادية</b><span>نماذج الأزهر الرسمية لكل صف</span></a>'}<a class="tile" href="#/subjects"><b>📚 المواد العادية</b><span>كل مواد الصف تنزلها أو تقراها</span></a></div>
