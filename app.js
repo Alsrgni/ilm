@@ -23,7 +23,7 @@ function catalog(){if(CAT)return CAT;const L=[];
  (window.EXAMS||[]).forEach(e=>L.push({k:'e:'+e.f,t:e.s+' - نموذج '+e.n,m:AVAIL+' - '+e.g+' - نموذج استرشادي',href:'#/read/'+e.f+'/'+encodeURIComponent(e.s)+'/'+e.n,ext:false}));
  (window.GEN||[]).forEach(b=>L.push({k:'g:'+b.u,t:b.t,m:b.g+' - تعليم عام (يفتح من موقع الوزارة)',href:b.u,ext:true}));
  (window.BAC||[]).forEach(b=>L.push({k:'c:'+b.u,t:b.t,m:'بكالوريا (يفتح من موقع الوزارة)',href:b.u,ext:true}));
- CAT=L;L.map=new Map(L.map(x=>[x.k,x]));L.idx=L.map(x=>nrm(x.t+' '+x.m));return L}
+ CAT=L;L.byKey=new Map(L.map(x=>[x.k,x]));L.idx=L.map(x=>nrm(x.t+' '+x.m));return L}
 let FAVS=null;
 async function loadFavs(){if(FAVS)return FAVS;try{FAVS=new Set(await SB.favList())}catch(e){FAVS=new Set()}return FAVS}
 const favBtn=(k,t)=>`<button type="button" class="btn alt fav" data-k="${esc(k)}" data-t="${esc(t)}" aria-pressed="false" aria-label="المفضلة: ${esc(t)}">☆ أضف للمفضلة</button>`;
@@ -41,7 +41,7 @@ function searchPage(){const C=catalog();
   $('#sr').innerHTML=hits.slice(0,60).map(rowHtml).join('');$('#sc').textContent=hits.length?`لقينا ${hits.length} نتيجة`+(hits.length>60?'، بنعرض أول 60. اكتب كلمات أكتر عشان تحدد.':''):'مفيش نتايج. جرّب كلمة تانية.';bindFavs()};
  let tm;$('#sq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)};$('#sf').onsubmit=e=>{e.preventDefault();clearTimeout(tm);run()};$('#sq').focus()}
 async function favsPage(){app.innerHTML='<h1>المفضلة</h1><p role="status">جاري التحميل...</p>';let f;try{f=await SB.favList()}catch(e){app.innerHTML='<h1>المفضلة</h1><div class="err" role="alert">تعذر تحميل المفضلة، جرّب تاني.</div>';return}
- FAVS=new Set(f);const C=catalog(),L=f.map(k=>C.map.get(k)).filter(Boolean);
+ FAVS=new Set(f);const C=catalog(),L=f.map(k=>C.byKey.get(k)).filter(Boolean);
  app.innerHTML=`<h1>المفضلة</h1><p id="favc" role="status">${L.length?`عدد الكتب في المفضلة: ${L.length}`:''}</p><div id="favl">${L.length?L.map(rowHtml).join(''):'<div class="soon">المفضلة فاضية. اضغط "أضف للمفضلة" جنب أي كتاب أو نموذج.</div>'}</div>`;const h=$('h1');h.tabIndex=-1;h.focus()}
 function profilePage(){const u=user(),f0=v=>esc(v||'');
  app.innerHTML=`<h1>بياناتي</h1>
@@ -144,7 +144,7 @@ function login(){
 function home(){const u=user();app.innerHTML=`<div class="hero"><h1>أهلًا ${esc(u.first)}</h1><p>${[u.edu,u.grade,u.track,u.sub?BAC_TRACKS[u.sub]:''].filter(Boolean).map(esc).join(' - ')}</p></div>
  <div class="grid">${u.edu==='عام'?'':'<a class="tile" href="#/models"><b>📝 النماذج الاسترشادية</b><span>نماذج الأزهر الرسمية لكل صف</span></a>'}<a class="tile" href="#/subjects"><b>📚 المواد العادية</b><span>كل مواد الصف تنزلها أو تقراها</span></a><a class="tile" href="#/search"><b>🔎 بحث</b><span>في كل الكتب والنماذج مرة واحدة</span></a><a class="tile" href="#/favs"><b>⭐ المفضلة</b><span>الكتب اللي حفظتها</span></a><a class="tile" href="#/profile"><b>👤 بياناتي</b><span>الصف والشعبة والجيميل وكلمة السر</span></a></div><section id="cont" aria-live="polite"></section>
  <div class="card" style="margin-top:18px"><p>عشان إحنا عارفين إن إنت بتلاقي صعوبات عشان تنزل الكتب، فوفرنا لكم موقع يسهل عليكم كل حاجة، وبإذن الله كل حاجة سهلة وبسيطة.</p><a class="btn" href="https://t.me/alasarjani" target="_blank" rel="noopener">قناتنا على تليجرام</a></div>`;
- SB.progRecent(3).then(r=>{const C=catalog(),L=r.map(p=>({p,x:C.map.get(p.item_key)})).filter(o=>o.x&&!o.x.ext);const c=$('#cont');if(!L.length||!c)return;c.innerHTML='<h2>كمّل من حيث وقفت</h2>'+L.map(o=>`<div class="row"><div><b>${esc(o.x.t)}</b><br><small>وقفت عند صفحة ${o.p.page} من ${o.p.total}</small></div><div class="acts"><a class="btn" href="${esc(o.x.href)}">كمّل القراءة</a></div></div>`).join('')}).catch(()=>{})}
+ SB.progRecent(3).then(r=>{const C=catalog(),L=r.map(p=>({p,x:C.byKey.get(p.item_key)})).filter(o=>o.x&&!o.x.ext);const c=$('#cont');if(!L.length||!c)return;c.innerHTML='<h2>كمّل من حيث وقفت</h2>'+L.map(o=>`<div class="row"><div><b>${esc(o.x.t)}</b><br><small>وقفت عند صفحة ${o.p.page} من ${o.p.total}</small></div><div class="acts"><a class="btn" href="${esc(o.x.href)}">كمّل القراءة</a></div></div>`).join('')}).catch(()=>{})}
 function gradePick(kind){app.innerHTML=`<h1>${kind=='models'?'النماذج الاسترشادية':'المواد العادية'}</h1><p>اختار الصف:</p><div class="grid">${GRADES.map(g=>`<a class="tile" href="#/${kind}/${encodeURIComponent(g)}"><b>${g}</b><span>${kind=='models'?(g==AVAIL?'متاح (الترم الأول)':'قريبًا'):((user()&&user().edu==='عام'?window.GEN:window.BOOKS).some(b=>b.g==g)?'متاح':'قريبًا')}</span></a>`).join('')}</div>`}
 function models(g){const E=window.EXAMS;
  if(g!==AVAIL){app.innerHTML=`<div class="crumb"><a href="#/models">النماذج</a> / ${esc(g)}</div><h1>${esc(g)}</h1><div class="soon">نماذج الصف ده لسه مترفعتش، قريبًا إن شاء الله.</div>`;return}
